@@ -22,6 +22,13 @@ Les fichiers `LISEZMOI-*.md` peuvent rester à côté (ils ne gênent pas).
 2. Publier les fichiers modifiés. Les téléphones affichent « Mise à jour installée » à l'ouverture suivante.
 3. Ne jamais changer l'adresse `terrain.klassali.fr` : les téléphones devraient réinstaller l'appli.
 
+## Version 1.7.0
+
+- Téléphone à une main : bandeau « non sauvegardées » sur une ligne, barre **Exporter / + Numéro** en bas, ligne entière d'un élève touchable dans Restants, filtres qui passent à la ligne, feuille de saisie qui reste au-dessus du clavier (`interactive-widget=resizes-content` sur Android, `visualViewport` sur iPhone).
+- **Enregistrer et suivant** : élève suivant de la même classe (ordre nom puis prénom, comme Klassali) encore à faire, ou classe suivante sans photo de classe pour les groupes ; touche Entrée du clavier = « suivant ».
+- Tablette (au moins 760 × 560 px) : deux colonnes, saisie toujours ouverte, séries les plus récentes en haut ; passage automatique d'un écran à l'autre quand la fenêtre change de taille, la saisie commencée est gardée.
+- `manifest.json` : `orientation: any`. `sw.js` : cache v10. Format des fichiers exportés et des sauvegardes inchangé.
+
 ## Version 1.6.0
 
 - Plus d'adresse e-mail écrite dans l'appli : l'adresse de réception vient de Klassali (paramètre `&m=` du lien du QR code, champ `project.email` du fichier projet), projet par projet ; l'adresse des réglages du téléphone ne sert que par défaut.

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0D6857">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -133,6 +133,48 @@ input[type=file]{width:100%;min-height:52px;font-size:14px}
 .safe{font-size:13px;color:var(--muted);margin:8px 0 0}
 .okb{background:var(--ok-bg);color:var(--ok);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+/* 1.7.0 — téléphone à une main : bandeau compact, barre d'actions en bas, saisie au-dessus du clavier, « suivant » */
+.unsaved{padding:4px 6px 4px 12px;font-size:13px;margin:8px 0 0;min-height:44px}
+.unsaved button{min-height:36px;font-size:14px;padding:0 10px}
+.barre{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1.5px solid var(--line);padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.barre-in{max-width:480px;margin:0 auto;display:flex;gap:10px}
+.barre .b2{min-height:58px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:16px}
+.barre .b1{flex:1;min-height:58px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink);font:800 20px var(--display)}
+.list{padding-bottom:110px}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.feuille .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.toast{width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+input.bignum::placeholder{font-size:22px;font-weight:600;color:var(--muted);opacity:.55;letter-spacing:0}
+.top{flex-wrap:nowrap}
+.chips{flex-wrap:wrap;overflow:visible}
+.rrow .main.tap{display:flex;flex-direction:column;justify-content:center;min-height:52px;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.rrow .main.tap b::after{content:" ＋";color:var(--accent);font-weight:800}
+.rrow[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.choisi{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface);border:2px solid var(--accent)}
+.choisi .nm{flex:1;min-width:0}
+.choisi b{display:block;font:800 22px/1.15 var(--display);overflow-wrap:anywhere}
+.choisi span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.choisi .link{padding:0 4px;white-space:nowrap}
+.dernier{font-size:13px;color:var(--muted);margin-top:4px}
+.btns{display:flex;flex-direction:column;gap:10px}
+.btn.next::after{content:" →"}
+.sheet .sheet-h{position:sticky;top:-16px;background:var(--bg);z-index:2;margin:-16px 0 0;padding-top:16px}
+/* tablette (assez large ET assez haute) : deux colonnes pendant la séance */
+@media (min-width:760px) and (min-height:560px){
+  .app{max-width:760px;padding:0 24px}
+  body[data-vue="grand"] .app{max-width:1280px;height:100vh;height:100dvh;display:flex;flex-direction:column}
+  .grand{flex:1;min-height:0;display:grid;grid-template-columns:minmax(330px,2fr) 3fr;gap:22px;padding-top:12px}
+  .col{min-height:0;overflow-y:auto;padding:0 4px 24px;-webkit-overflow-scrolling:touch}
+  .col .list{padding-bottom:12px}
+  .panneau{background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+  .panneau .pick{max-height:40vh}
+  .panneau .btns .btn{flex:1}
+  .top .exp{min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:700}
+  .seance-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 8px}
+  .seance-h h2{margin:0}
+  .seance-h .link{white-space:nowrap}
+}
+@media (min-width:1000px) and (min-height:560px){.panneau .btns{flex-direction:row-reverse}}
 </style>
 </head>
 <body>
@@ -141,7 +183,7 @@ input[type=file]{width:100%;min-height:52px;font-size:14px}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='1.6.0';
+var APP_VERSION='1.7.0';
 var LS='klassali-terrain-v1';
 
 /* =========================== état =========================== */
@@ -162,7 +204,7 @@ function dirtyAll(){return Object.keys(S.projects).reduce(function(n,id){return 
 function touch(sx){sx.dirty=(sx.dirty||0)+1;if(sx.dirty%10===0)toast(sx.dirty+' modifications non sauvegardées : touchez « 💾 Sauvegarder ».')}
 function markSaved(sx){var now=new Date().toISOString();if(sx){sx.dirty=0;sx.savedAt=now}else Object.keys(S.projects).forEach(function(id){var p=S.projects[id];Object.keys(p.sessions||{}).forEach(function(k){p.sessions[k].dirty=0;p.sessions[k].savedAt=now})});S.lastBackupAt=now;save()}
 function stamp(){var d=new Date();return todayIso()+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')}
-function unsavedBar(n){return n?'<div class="unsaved" data-testid="unsaved"><span>⚠ '+n+' modification'+(n>1?'s':'')+' non sauvegardée'+(n>1?'s':'')+' sur ce téléphone</span><button data-act="backup">💾 Sauvegarder</button></div>':''}
+function unsavedBar(n){return n?'<div class="unsaved" data-testid="unsaved"><span>⚠ '+n+' modif. non sauvegardée'+(n>1?'s':'')+'</span><button data-act="backup">💾 Sauvegarder</button></div>':''}
 function buildBackup(){
   var lines=['Klassali Terrain — sauvegarde du '+new Date().toLocaleString('fr-FR'),'projet;annee;seance;series'];
   Object.keys(S.projects).forEach(function(id){var p=S.projects[id];Object.keys(p.sessions||{}).forEach(function(k){lines.push([p.school,p.year,sessLabel(k),(p.sessions[k].series||[]).length].join(';'))})});
@@ -306,7 +348,7 @@ function importProjectFile(text){
 
 /* =========================== vues =========================== */
 function setMode(){var k=sessKind();document.body.dataset.mode=k==='groupes'?'grp':k==='principale'?'main':'rt';if(S.mode==='home'||S.mode==='set'){var p=P();document.body.dataset.mode=p&&p.role==='groups'?'grp':'rt'}}
-function topbar(title,sub,back,gear){return '<div class="top">'+(back?'<button class="back" data-act="home" aria-label="Retour">←</button>':'')+'<h1>'+esc(title)+'<small>'+esc(sub)+'</small></h1>'+(gear?'<button class="gear" data-act="go" data-mode="set" aria-label="Paramètres">⚙</button>':'')+'</div>'}
+function topbar(title,sub,back,gear,droite){return '<div class="top">'+(back?'<button class="back" data-act="home" aria-label="Retour">←</button>':'')+'<h1>'+esc(title)+'<small>'+esc(sub)+'</small></h1>'+(droite||'')+(gear?'<button class="gear" data-act="go" data-mode="set" aria-label="Paramètres">⚙</button>':'')+'</div>'}
 function viewHome(){
   var p=P();
   if(!p){return topbar('Klassali Terrain','Aucun projet chargé',false,true)+'<div class="stack"><div class="card"><h2>Pour commencer</h2><p style="margin:0 0 10px;font-size:15px">Scannez le QR code affiché par Klassali (menu <b>Terrain</b>) avec l’appareil photo du téléphone, ou chargez le fichier projet.</p><label class="f" for="pf0">Fichier projet (Klassali_Projet_….json)</label><input type="file" id="pf0" accept=".json,application/json"><label class="f" for="code" style="margin-top:12px">Ou code projet / lien reçu par WhatsApp</label><input type="text" id="code" placeholder="2|ab12cd34|École…" autocomplete="off"><button class="btn sec" style="margin-top:8px" data-act="usecode">Créer le projet</button></div><div class="card"><h2>Séries perdues ?</h2><p style="margin:0 0 8px;font-size:14px">Rechargez votre dernière sauvegarde (Téléchargements › Klassali_Terrain_Sauvegarde_….csv) ou un export envoyé à Klassali (Principale_…, Rattrapage_…).</p><label class="f" for="rf0">Restaurer depuis un fichier</label><input type="file" id="rf0" accept=".csv,.txt,text/csv,text/plain"></div><div class="card"><h2>Comment ça marche</h2><ol style="margin:0;padding-left:18px;font-size:14px;line-height:1.5"><li>Après chaque enfant photographié, touchez « + Numéro » et tapez le numéro de la première photo.</li><li>Choisissez l’élève (ou la fratrie, ou la classe).</li><li>Au retour, « Exporter » : le fichier est lu par Klassali pour associer les photos automatiquement.</li></ol></div></div>'}
@@ -327,6 +369,23 @@ function entryLabel(e){
   if(e.type==='eleve'){var s=stu(e.studentId);return{t:sname(s),s:cls(s&&s.classId)+(s&&s.created?' · créé sur place':'')}}
   if(e.type==='fratrie'){var n=(e.members||[]).map(function(i){return sname(stu(i))});return{t:'Fratrie '+(e.label||'sans nom'),s:n.length?n.join(' · '):'Aucun enfant lié'}}
   return{t:'Photo de classe '+cls(e.classId),s:'Rangée en g1'+(e.newClass?' · classe créée sur place':'')}}
+function seriesRows(list,recentes){
+  var h='';
+  if(!list.length)h+='<div class="empty">'+(grand()?'Aucune série. Touchez '+(sessKind()==='groupes'?'une classe':'un élève')+' à gauche, puis tapez le numéro de la 1ʳᵉ photo.':'Aucune série. Touchez « + Numéro » après chaque '+(sessKind()==='groupes'?'classe':'enfant')+' photographié(e).')+'</div>';
+  var ordre=list.map(function(e,i){return i});if(recentes)ordre.reverse();
+  ordre.forEach(function(i){var e=list[i],l=entryLabel(e);
+    h+='<button class="row" data-act="edit" data-id="'+e.id+'"'+(D&&D.id===e.id?' aria-current="true"':'')+'><div class="num">'+e.num+'<small>'+esc(pad(e.num))+' '+endOf(list,i)+'</small></div><div class="main"><b>'+esc(l.t)+'</b><span>'+esc(l.s)+'</span></div><span class="pill '+e.type+'">'+{eleve:'Élève',fratrie:'Fratrie',classe:'Classe'}[e.type]+'</span></button>'});
+  return h}
+function restantsHtml(){
+  var rf=S.restFilter||'afaire',rc=S.restCls||'all',pp=P(),h='';
+  var pool=pp.students.filter(function(x){return rc==='all'||String(x.classId)===String(rc)}).map(function(x){return{s:x,st:stateOf(x)}}).filter(function(o){return o.st.f!=='hors'||rf==='tous'});
+  h+='<div style="padding:10px 0 8px">'+classSelect(rc,true,'restsel',false)+'</div><div class="chips" role="group" aria-label="Filtrer">';
+  REST_FILTERS.forEach(function(fl){var n=pool.filter(function(o){return inFilter(o.st,fl[0])}).length;if(fl[0]!=='afaire'&&fl[0]!=='tous'&&!n&&rf!==fl[0])return;h+='<button data-act="rf" data-f="'+fl[0]+'" aria-pressed="'+(rf===fl[0])+'">'+fl[1]+' '+n+'</button>'});
+  h+='</div><div class="list">';
+  var rl=pool.filter(function(o){return inFilter(o.st,rf)});
+  if(!rl.length)h+='<div class="empty">'+(rf==='afaire'?'Tout le monde a un numéro (ou est noté absent / refus).':'Personne dans cette vue.')+'</div>';
+  rl.sort(function(a,b){return (cls(a.s.classId)+a.s.nom+a.s.prenom).localeCompare(cls(b.s.classId)+b.s.nom+b.s.prenom,'fr')}).slice(0,400).forEach(function(o){h+=restRow(o.s,o.st)});
+  return h+'</div>'}
 function viewSession(){
   var p=P(),k=sessKind(),list=sortedSeries(),rem=remaining();
   var h=topbar(sessLabel(),p.school+' · '+p.year,true,false);
@@ -335,33 +394,37 @@ function viewSession(){
     h+='<div class="tabs"><button data-act="tab" data-tab="series" aria-pressed="'+(S.tab==='series')+'">Séries ('+list.length+')</button><button data-act="tab" data-tab="rest" aria-pressed="'+(S.tab==='rest')+'">Restants ('+rem.length+')</button></div>';
   }
   if(k==='groupes'||S.tab==='series'){
-    h+='<div class="sum"><span><b>'+list.length+'</b> série(s)</span>'+(k!=='groupes'?'<span>·</span><span><b>'+rem.length+'</b> '+(k==='rattrapage'?'à rattraper':'élève(s)')+' sans numéro</span>':'')+'</div><div class="list">';
-    if(!list.length)h+='<div class="empty">Aucune série. Touchez « + Numéro » après chaque '+(k==='groupes'?'classe':'enfant')+' photographié(e).</div>';
-    list.forEach(function(e,i){var l=entryLabel(e);
-      h+='<button class="row" data-act="edit" data-id="'+e.id+'"><div class="num">'+e.num+'<small>'+esc(pad(e.num))+' '+endOf(list,i)+'</small></div><div class="main"><b>'+esc(l.t)+'</b><span>'+esc(l.s)+'</span></div><span class="pill '+e.type+'">'+{eleve:'Élève',fratrie:'Fratrie',classe:'Classe'}[e.type]+'</span></button>'});
-    h+='</div>';
-  }else{
-    var rf=S.restFilter||'afaire',rc=S.restCls||'all',pp=P();
-    var pool=pp.students.filter(function(x){return rc==='all'||String(x.classId)===String(rc)}).map(function(x){return{s:x,st:stateOf(x)}}).filter(function(o){return o.st.f!=='hors'||rf==='tous'});
-    h+='<div style="padding:10px 0 8px">'+classSelect(rc,true,'restsel',false)+'</div><div class="chips" role="group" aria-label="Filtrer">';
-    REST_FILTERS.forEach(function(fl){var n=pool.filter(function(o){return inFilter(o.st,fl[0])}).length;if(fl[0]!=='afaire'&&fl[0]!=='tous'&&!n&&rf!==fl[0])return;h+='<button data-act="rf" data-f="'+fl[0]+'" aria-pressed="'+(rf===fl[0])+'">'+fl[1]+' '+n+'</button>'});
-    h+='</div><div class="list">';
-    var rl=pool.filter(function(o){return inFilter(o.st,rf)});
-    if(!rl.length)h+='<div class="empty">'+(rf==='afaire'?'Tout le monde a un numéro (ou est noté absent / refus).':'Personne dans cette vue.')+'</div>';
-    rl.sort(function(a,b){return (cls(a.s.classId)+a.s.nom+a.s.prenom).localeCompare(cls(b.s.classId)+b.s.nom+b.s.prenom,'fr')}).slice(0,400).forEach(function(o){h+=restRow(o.s,o.st)});
-    h+='</div>';}
-  h+='<button class="fab2" data-act="export">Exporter</button><button class="fab" data-act="add">+ Numéro</button>';
+    h+='<div class="sum"><span><b>'+list.length+'</b> série(s)</span>'+(k!=='groupes'?'<span>·</span><span><b>'+rem.length+'</b> '+(k==='rattrapage'?'à rattraper':'élève(s)')+' sans numéro</span>':'')+'</div><div class="list">'+seriesRows(list)+'</div>';
+  }else h+=restantsHtml();
+  h+='<div class="barre"><div class="barre-in"><button class="b2" data-act="export">Exporter</button><button class="b1" data-act="add">+ Numéro</button></div></div>';
+  return h}
+// Tablette : à gauche les élèves (ou les classes pour les groupes), à droite la saisie toujours ouverte et les séries
+function classesHtml(){
+  var p=P(),sx=sess()||{series:[]},h='<div class="list">';
+  p.classes.forEach(function(c){var e=sx.series.filter(function(x){return x.type==='classe'&&String(x.classId)===String(c.id)})[0];
+    h+='<div class="row rrow'+(e?' doner':' todo')+'" data-testid="cl-'+esc(c.id)+'"'+(D&&D.type==='classe'&&String(D.cls)===String(c.id)&&!D.id?' aria-current="true"':'')+'><button class="main tap" data-act="'+(e?'edit':'pickc')+'" data-id="'+esc(e?e.id:c.id)+'"><b>'+esc(c.name)+'</b><span>'+(e?'photo de classe : n° '+e.num:'à photographier')+'</span></button>'+(e?'<span class="pill done">n° '+e.num+'</span>':'')+'</div>'});
+  if(!p.classes.length)h+='<div class="empty">Aucune classe : scannez le QR code de Klassali, ou créez la classe dans la saisie (« Autre classe… »).</div>';
+  return h+'</div>'}
+function viewSessionGrand(){
+  var p=P(),k=sessKind(),list=sortedSeries(),rem=remaining();
+  var h=topbar(sessLabel(),p.school+' · '+p.year,true,false,'<button class="exp" data-act="export">Exporter</button>');
+  h+=unsavedBar((sess()||{}).dirty||0);
+  h+='<div class="grand"><div class="col g">';
+  h+=k==='groupes'?'<div class="sum"><span><b>'+p.classes.length+'</b> classe(s)</span></div>'+classesHtml():'<div class="sum"><span><b>'+rem.length+'</b> '+(k==='rattrapage'?'à rattraper':'élève(s)')+' sans numéro</span></div>'+restantsHtml();
+  h+='</div><div class="col d"><div class="panneau" id="panneau">'+formRt(true)+'</div>';
+  h+='<div class="seance-h"><h2 title="La dernière série enregistrée est en haut">Séries ('+list.length+')</h2><button class="link" data-act="add">＋ Nouvelle série</button></div><div class="list">'+seriesRows(list,true)+'</div></div></div>';
   return h}
 function restRow(s,st){
   var id=esc(s.id),sub=esc(cls(s.classId)),pill='',acts='',cl='row rrow',main=null;
-  var add='<button class="mini go" data-act="addfor" data-id="'+id+'">+ n°</button>';
-  if(st.f==='afaire'){cl+=' todo';if(sessKind()!=='principale'&&isAbsent(s))sub+=' · '+absLabel(s);acts=add+'<button class="mini" data-act="mark" data-m="Absent" data-id="'+id+'">Absent</button><button class="mini" data-act="mark" data-m="Refus" data-id="'+id+'">Refus</button>'}
-  else if(st.f==='absent'||st.f==='refus'){cl+=st.f==='absent'?' absr':' refr';pill=st.na?'<span class="pill ref">🚫 Non autorisé</span>':'<span class="pill '+(st.f==='absent'?'abs':'ref')+'">'+(st.f==='absent'?'Absent':'Refus')+(st.mark?'':' (Klassali)')+'</span>';if(st.na)sub+=' · ne pas photographier';acts=(st.mark?'<button class="mini" data-act="unmark" data-id="'+id+'">Annuler</button>':'')+add}
-  else if(st.f==='groupe'){pill='<span class="pill">👥 groupe seul</span>';acts=add}
-  else if(st.f==='deja'){cl+=' doner';sub+=' · '+(s.photos>0?s.photos+' photo(s) déjà dans Klassali':'photo déjà prise (Klassali)');pill='<span class="pill done">📷 Klassali</span>';acts=add}
-  else if(st.f==='fait'){cl+=' doner';if(st.fr)sub+=' · fratrie '+esc(st.fr.label||'sans nom')+' (n° '+st.fr.num+')';if(st.mark==='Refus')sub+=' · refus (photo individuelle)';pill=st.ev?'<span class="pill done">n° '+st.ev.num+'</span>':'<span class="pill fratrie">fratrie</span>';if(st.ev)main='<button class="main" data-act="edit" data-id="'+esc(st.ev.id)+'"><b>'+esc(sname(s))+'</b><span>'+sub+'</span></button>';if(!st.ev)acts=add}
+  var tap=function(){return '<button class="main tap" data-act="addfor" data-id="'+id+'"><b>'+esc(sname(s))+'</b><span>'+sub+'</span></button>'};
+  if(st.f==='afaire'){cl+=' todo';if(sessKind()!=='principale'&&isAbsent(s))sub+=' · '+absLabel(s);main=tap();acts='<button class="mini" data-act="mark" data-m="Absent" data-id="'+id+'">Absent</button><button class="mini" data-act="mark" data-m="Refus" data-id="'+id+'">Refus</button>'}
+  else if(st.f==='absent'||st.f==='refus'){cl+=st.f==='absent'?' absr':' refr';pill=st.na?'<span class="pill ref">🚫 Non autorisé</span>':'<span class="pill '+(st.f==='absent'?'abs':'ref')+'">'+(st.f==='absent'?'Absent':'Refus')+(st.mark?'':' (Klassali)')+'</span>';if(st.na)sub+=' · ne pas photographier';main=tap();acts=st.mark?'<button class="mini" data-act="unmark" data-id="'+id+'">Annuler</button>':''}
+  else if(st.f==='groupe'){pill='<span class="pill">👥 groupe seul</span>';main=tap()}
+  else if(st.f==='deja'){cl+=' doner';sub+=' · '+(s.photos>0?s.photos+' photo(s) déjà dans Klassali':'photo déjà prise (Klassali)');pill='<span class="pill done">📷 Klassali</span>';main=tap()}
+  else if(st.f==='fait'){cl+=' doner';if(st.fr)sub+=' · fratrie '+esc(st.fr.label||'sans nom')+' (n° '+st.fr.num+')';if(st.mark==='Refus')sub+=' · refus (photo individuelle)';pill=st.ev?'<span class="pill done">n° '+st.ev.num+'</span>':'<span class="pill fratrie">fratrie</span>';main=st.ev?'<button class="main tap" data-act="edit" data-id="'+esc(st.ev.id)+'"><b>'+esc(sname(s))+'</b><span>'+sub+'</span></button>':tap()}
   else{pill='<span class="pill">présent</span>'}
-  return'<div class="'+cl+'" data-testid="rr-'+id+'">'+(main||'<div class="main"><b>'+esc(sname(s))+'</b><span>'+sub+'</span></div>')+pill+'<div class="acts">'+acts+'</div></div>'}
+  var cur=D&&D.type==='eleve'&&String(D.studentId)===String(s.id)?' aria-current="true"':'';
+  return'<div class="'+cl+'" data-testid="rr-'+id+'"'+cur+'>'+(main||'<div class="main"><b>'+esc(sname(s))+'</b><span>'+sub+'</span></div>')+pill+(acts?'<div class="acts">'+acts+'</div>':'')+'</div>'}
 function viewSet(){
   var p=P();
   var h=topbar('Paramètres','Projets et réglages',true,false)+'<div class="stack">';
@@ -380,8 +443,12 @@ function render(){
   if(!S.mode)S.mode='home';
   if(S.mode==='session'&&!sess())S.mode='home';
   setMode();
-  var v={home:viewHome,session:viewSession,set:viewSet}[S.mode]();
+  var g=grand();document.body.dataset.vue=g?'grand':'';dernierGrand=g;
+  if(g&&!D)D=blank();
+  var v=g?viewSessionGrand():{home:viewHome,session:viewSession,set:viewSet}[S.mode]();
   document.getElementById('app').innerHTML=v;
+  if(g){document.getElementById('layer').innerHTML='';wire();upd();var cur=document.querySelector('.col.g [aria-current="true"]');if(cur&&cur.scrollIntoView){try{cur.scrollIntoView({block:'nearest'})}catch(e){}}}
+  document.body.classList.toggle('feuille',!!document.querySelector('#layer .overlay'));
   var pf=document.getElementById('pf')||document.getElementById('pf0');if(pf)pf.addEventListener('change',function(){var f=pf.files[0];if(!f)return;var r=new FileReader();r.onload=function(){importProjectFile(r.result)};r.readAsText(f)});
   var pr=document.getElementById('pref');if(pr)pr.addEventListener('input',function(){S.prefix=pr.value.replace(/\s/g,'');save()});
   var pn=document.getElementById('pname');if(pn)pn.addEventListener('input',function(){S.photographer=pn.value;save()});
@@ -392,7 +459,22 @@ function render(){
 
 /* =========================== feuille d’édition d’une série =========================== */
 function allowedTypes(){return sessKind()==='groupes'?['classe']:['eleve','fratrie','classe']}
-function blank(){var p=P();var t=allowedTypes()[0];return{id:null,num:'',type:t,cls:(p&&p.lastCls)||(p&&p.classes[0]&&p.classes[0].id)||'all',q:'',studentId:null,newOn:false,nom:'',prenom:'',gen:false,label:'',members:[],newClassOn:false,newClassName:''}}
+function blank(){var p=P();var t=allowedTypes()[0];return{id:null,num:'',type:t,cls:(p&&p.lastCls)||(p&&p.classes[0]&&p.classes[0].id)||'all',q:'',studentId:null,choose:true,newOn:false,nom:'',prenom:'',gen:false,label:'',members:[],newClassOn:false,newClassName:''}}
+// Tablette (assez large ET assez haute) pendant une séance : deux colonnes, saisie toujours ouverte
+var GRAND='(min-width: 760px) and (min-height: 560px)',dernierGrand=null,tRes=null;
+function grand(){return S.mode==='session'&&!!sess()&&!!(window.matchMedia&&window.matchMedia(GRAND).matches)}
+// élève déjà choisi (depuis « Restants », « suivant » ou une série existante) : grande carte au lieu de la liste
+function choisi(){return D&&D.type==='eleve'&&D.studentId&&!D.choose&&!!stu(D.studentId)}
+function ordreKlassali(a,b){return (a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'})||(a.prenom||'').localeCompare(b.prenom||'','fr',{sensitivity:'base'})}
+// « Enregistrer et suivant » : l'élève suivant de la même classe (ordre de la liste) encore à photographier,
+// ou la classe suivante sans photo de classe (séance des groupes)
+function suivantEleve(sid){var s0=stu(sid);if(!s0)return null;var l=P().students.filter(function(x){return String(x.classId)===String(s0.classId)}).sort(ordreKlassali);
+  var i=-1;l.forEach(function(x,j){if(String(x.id)===String(s0.id))i=j});
+  for(var j=1;j<l.length;j++){var c=l[(i+j)%l.length];if(stateOf(c).f==='afaire')return c}return null}
+function suivanteClasse(cid){var p=P(),sx=sess()||{series:[]},l=p.classes,i=-1;l.forEach(function(c,j){if(String(c.id)===String(cid))i=j});
+  for(var j=1;j<l.length;j++){var c=l[(i+j)%l.length];if(!sx.series.some(function(e){return e.type==='classe'&&String(e.classId)===String(c.id)}))return c}return null}
+function suivantDispo(){return !!D&&!D.id&&((D.type==='eleve'&&!!D.studentId)||(D.type==='classe'&&!D.newClassOn))}
+function derniere(){var l=sortedSeries();return l.length?l[l.length-1]:null}
 function validRt(){
   if(!/^\d+$/.test(D.num||''))return false;
   if(D.type==='eleve'){if(D.studentId)return true;return D.newOn&&(D.gen||(D.nom||'').trim())&&D.cls!=='all'}
@@ -425,16 +507,18 @@ function classSelect(sel,allowAll,id,withNew){
   p.classes.forEach(function(c){h+='<option value="'+esc(c.id)+'"'+(String(sel)===String(c.id)?' selected':'')+'>'+esc(c.name)+(c.created?' (créée)':'')+'</option>'});
   if(withNew)h+='<option value="new"'+(sel==='new'?' selected':'')+'>＋ Autre classe…</option>';
   return h+'</select>'}
-function sheetRt(){
-  var k=sessKind();
-  var h='<div class="overlay" data-act="close"><div class="sheet" role="dialog" aria-modal="true">';
-  h+='<div class="sheet-h"><h3>'+(D.id?'Modifier la série':'Nouvelle série')+'</h3><button class="x" data-act="close" aria-label="Fermer">✕</button></div>';
-  h+='<div><label class="f" for="f-num">Numéro de la 1ʳᵉ photo'+(k==='groupes'?' de la classe':'')+'</label><input class="bignum" id="f-num" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="26" value="'+esc(D.num)+'" autocomplete="off"><div class="hint" id="numhint">'+(D.num?esc(pad(parseInt(D.num,10)||0)):'Tapez seulement le numéro (26 pour R62A0026).')+'</div><div id="dup"></div></div>';
-  if(allowedTypes().length>1)h+='<div class="seg"><button data-act="pt" data-t="eleve" aria-pressed="'+(D.type==='eleve')+'">Élève</button><button data-act="pt" data-t="fratrie" aria-pressed="'+(D.type==='fratrie')+'">Fratrie</button><button data-act="pt" data-t="classe" aria-pressed="'+(D.type==='classe')+'">Classe</button></div>';
-  h+='<div id="body">'+bodyRt()+'</div>';
-  h+='<div class="stick"><button class="btn" id="save" data-act="save">Enregistrer</button>';
-  if(D.id)h+='<button class="btn del" data-act="del">Supprimer cette série</button>';
-  return h+'</div></div></div>'}
+function formRt(enLigne){
+  var k=sessKind(),ch=choisi(),dn=derniere();
+  var h='<div class="sheet-h"><h3>'+(D.id?'Modifier la série':'Nouvelle série')+'</h3>'+(!enLigne||D.id||D.num||D.studentId?'<button class="x" data-act="close" aria-label="'+(enLigne?'Vider':'Fermer')+'">✕</button>':'')+'</div>';
+  if(ch){var se=stu(D.studentId);h+='<div class="choisi" data-testid="choisi"><div class="nm"><b>'+esc(sname(se))+'</b><span>'+esc(cls(se.classId))+(assignedNum(se.id,D.id)!==null?' · déjà n° '+assignedNum(se.id,D.id):'')+'</span></div><button class="link" data-act="choose">Changer</button></div>'}
+  h+='<div><label class="f" for="f-num">Numéro de la 1ʳᵉ photo'+(k==='groupes'?' de la classe':'')+'</label><input class="bignum" id="f-num" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="'+(suivantDispo()?'next':'done')+'" placeholder="n°" value="'+esc(D.num)+'" autocomplete="off"><div class="hint" id="numhint">'+(D.num?esc(pad(parseInt(D.num,10)||0)):'Tapez seulement le numéro (26 pour R62A0026).')+'</div>'+(dn&&!D.id?'<div class="dernier" data-testid="dernier">Dernière série : n° '+dn.num+' ('+esc(entryLabel(dn).t)+')</div>':'')+'<div id="dup"></div></div>';
+  if(!ch&&allowedTypes().length>1)h+='<div class="seg"><button data-act="pt" data-t="eleve" aria-pressed="'+(D.type==='eleve')+'">Élève</button><button data-act="pt" data-t="fratrie" aria-pressed="'+(D.type==='fratrie')+'">Fratrie</button><button data-act="pt" data-t="classe" aria-pressed="'+(D.type==='classe')+'">Classe</button></div>';
+  h+='<div id="body">'+(ch?'':bodyRt())+'</div>';
+  h+='<div class="'+(enLigne?'':'stick ')+'btns" id="btnsrt">'+btnsHtml()+'</div>';
+  return h}
+// boutons du bas : « Enregistrer et suivant » dès qu'un élève (ou une classe) est choisi
+function btnsHtml(){return (suivantDispo()?'<button class="btn next" id="savenext" data-act="savenext">Enregistrer et suivant</button><button class="btn sec" id="save" data-act="save">Enregistrer</button>':'<button class="btn" id="save" data-act="save">Enregistrer</button>')+(D.id?'<button class="btn del" data-act="del">Supprimer cette série</button>':'')}
+function sheetRt(){return '<div class="overlay" data-act="close"><div class="sheet" role="dialog" aria-modal="true">'+formRt(false)+'</div></div>'}
 function bodyRt(){
   var h='';
   if(D.type==='eleve'){
@@ -451,14 +535,20 @@ function bodyRt(){
     if(D.newClassOn)h+='<div><label class="f" for="ncn">Nom de la nouvelle classe</label><input type="text" id="ncn" placeholder="CP-2" value="'+esc(D.newClassName||'')+'" autocomplete="off" autocapitalize="characters"><div class="hint">Elle sera rapprochée d’une classe de Klassali à l’import.</div></div>';
     else h+='<div class="hint">Photo de classe, rangée en g1 par défaut.</div>'}
   return h}
-function openSheet(){document.getElementById('layer').innerHTML=sheetRt();wire();upd();var n=document.getElementById('f-num');if(n&&!D.id&&!D.num){try{n.focus()}catch(e){}}}
+function focusNum(){var n=document.getElementById('f-num');if(n&&!D.id&&!D.num){try{n.focus({preventScroll:true})}catch(e){try{n.focus()}catch(e2){}}}}
+function openSheet(){if(grand()){render();focusNum();return}document.getElementById('layer').innerHTML=sheetRt();document.body.classList.add('feuille');wire();upd();clavier();focusNum()}
+function refaireForm(){if(grand()){render();return}document.getElementById('layer').innerHTML=sheetRt();wire();upd();clavier()}
+// iPhone : la feuille reste dans la partie visible au-dessus du clavier (Android : interactive-widget dans la balise viewport)
+function clavier(){var vv=window.visualViewport,o=document.querySelector('#layer .overlay');if(!o||!vv)return;o.style.top=vv.offsetTop+'px';o.style.height=vv.height+'px';o.style.bottom='auto'}
 function upd(){
+  var bt=document.getElementById('btnsrt');if(bt&&!!document.getElementById('savenext')!==suivantDispo()){bt.innerHTML=btnsHtml();var fn=document.getElementById('f-num');if(fn)fn.setAttribute('enterkeyhint',suivantDispo()?'next':'done')}
   var s=document.getElementById('save');if(s)s.disabled=!validRt();
+  var sn=document.getElementById('savenext');if(sn)sn.disabled=!validRt();
   var d=document.getElementById('dup');if(d){var w=dupWarn();d.innerHTML=w?'<div class="warn">'+esc(w)+'</div>':''}
   var hn=document.getElementById('numhint');if(hn&&D.num)hn.textContent=pad(parseInt(D.num,10)||0)+' → première photo de la série'}
 function rebody(){var b=document.getElementById('body');if(b){b.innerHTML=bodyRt();wire()}upd()}
 function wire(){
-  var n=document.getElementById('f-num');if(n)n.oninput=function(){D.num=n.value.replace(/\D/g,'');if(n.value!==D.num)n.value=D.num;upd()};
+  var n=document.getElementById('f-num');if(n){n.oninput=function(){D.num=n.value.replace(/\D/g,'');if(n.value!==D.num)n.value=D.num;upd()};n.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();if(validRt())saveRt(suivantDispo())}}}
   var q=document.getElementById('q');if(q)q.oninput=function(){D.q=q.value;document.getElementById('pick').innerHTML=pickHtml(D.type==='fratrie')};
   var lb=document.getElementById('lb');if(lb)lb.oninput=function(){D.label=lb.value;D.labelAuto=!lb.value.trim();upd()};
   var nn=document.getElementById('nn');if(nn)nn.oninput=function(){D.nom=nn.value;upd()};
@@ -468,7 +558,7 @@ function wire(){
   var cs=document.getElementById('csel');if(cs)cs.onchange=function(){var c=cs.value;if(c==='new'){D.newClassOn=true}else{D.newClassOn=false;D.cls=c===''?'all':(c==='all'?'all':realClassId(c));if(D.type==='eleve'&&D.studentId){var ss2=stu(D.studentId);if(ss2&&D.cls!=='all'&&String(ss2.classId)!==String(D.cls))D.studentId=null}}rebody();if(c==='new'){var n2=document.getElementById('ncn');if(n2){try{n2.focus()}catch(e){}}}};
   var rs=document.getElementById('restsel');if(rs)rs.onchange=function(){S.restCls=rs.value==='all'?'all':realClassId(rs.value);save();render()};
 }
-function saveRt(){
+function saveRt(suivant){
   var p=P(),sx=sess(),n=parseInt(D.num,10),e;
   if(D.id){e=sx.series.filter(function(x){return x.id===D.id})[0]}else{e={id:uid('e'),at:new Date().toISOString()};sx.series.push(e)}
   e.num=n;e.type=D.type;delete e.studentId;delete e.members;delete e.label;delete e.classId;delete e.newClass;
@@ -485,8 +575,15 @@ function saveRt(){
     p.lastCls=e.classId}
   if(sx.marks){if(e.studentId!=null)delete sx.marks[e.studentId];(e.members||[]).forEach(function(m){if(sx.marks[m]&&sx.marks[m].statut==='Absent')delete sx.marks[m]})}
   e.mt=new Date().toISOString();touch(sx);
-  save();closeSheet();render();toast('Série '+n+' enregistrée')}
-function closeSheet(){D=null;document.getElementById('layer').innerHTML=''}
+  save();
+  // « Enregistrer et suivant » : l'élève (ou la classe) suivant(e) est déjà choisi(e), il ne reste que le numéro
+  var nx=null,fin='';
+  if(suivant){if(D.type==='eleve'&&e.studentId){nx=suivantEleve(e.studentId);if(!nx){var s1=stu(e.studentId);fin=' · '+cls(s1&&s1.classId)+' : tout le monde a un numéro'}}
+    else if(D.type==='classe'&&e.classId){nx=suivanteClasse(e.classId);if(!nx)fin=' · toutes les classes ont leur photo'}}
+  if(nx){var isC=D.type==='classe';D=blank();if(isC){D.type='classe';D.cls=nx.id}else{D.type='eleve';D.cls=nx.classId;D.studentId=nx.id;D.choose=false}
+    if(!grand())render();openSheet();toast('Série '+n+' enregistrée · suivant : '+(isC?nx.name:sname(nx)));return}
+  closeSheet();render();toast('Série '+n+' enregistrée'+fin)}
+function closeSheet(){D=null;document.getElementById('layer').innerHTML='';document.body.classList.remove('feuille');if(grand()){D=blank();render()}}
 
 /* =========================== export =========================== */
 function fileSafe(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'Projet'}
@@ -520,7 +617,7 @@ function mailSubject(){var p=P(),k=sessKind();return p.school+' '+p.year+' — '
 function openExport(){
   var ex=buildExport();window.__lastExport=ex;
   var canShare=!!(navigator.share&&navigator.canShare&&window.File);
-  var h='<div class="overlay" data-act="close"><div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h3>Exporter '+esc(sessLabel())+'</h3><button class="x" data-act="close" aria-label="Fermer">✕</button></div>';
+  var h='<div class="overlay exp-ov" data-act="close"><div class="sheet" role="dialog" aria-modal="true"><div class="sheet-h"><h3>Exporter '+esc(sessLabel())+'</h3><button class="x" data-act="close" aria-label="Fermer">✕</button></div>';
   var nm=ex.json.marks.length;
   h+='<div class="hint" style="margin:0">'+ex.json.series.length+' série(s)'+(nm?' · '+nm+' élève(s) noté(s) absent / refus':'')+' · fichier <b>'+esc(ex.base)+'.csv</b> : à importer dans Klassali (Terrain → Fichiers reçus), lisible aussi dans Excel.</div>';
   if(!ex.json.series.length&&!nm)h+='<div class="warn">Aucune série à exporter.</div>';
@@ -529,7 +626,7 @@ function openExport(){
   if(canShare)h+='<div class="hint" style="margin:0">Choisissez Gmail dans la liste : le fichier est joint et l’objet rempli ; il reste à indiquer le destinataire (Gmail le propose dès le 2ᵉ envoi).</div><button class="btn sec" data-act="download">Télécharger le fichier (dossier Téléchargements)</button>';
   h+='<a class="btn sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="mailto:'+esc(encodeURIComponent(mailTo()))+'?subject='+esc(encodeURIComponent(mailSubject()))+'&body='+esc(encodeURIComponent('Fichier Klassali Terrain : '+ex.base+'.csv (à joindre depuis Téléchargements si absent).'))+'">Ouvrir un e-mail vide (sans pièce jointe)</a>';
   h+='<pre class="csv">'+esc(ex.csv)+'</pre></div></div>';
-  document.getElementById('layer').innerHTML=h}
+  document.getElementById('layer').innerHTML=h;document.body.classList.add('feuille')}
 function download(name,text,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000)}
 function doShare(){
   var ex=window.__lastExport;if(!ex)return;
@@ -544,16 +641,19 @@ function doShare(){
 document.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-act]');if(!t)return;
   var a=t.getAttribute('data-act'),id=t.getAttribute('data-id');
-  if(a==='close'){if(ev.target.closest('.sheet')&&!ev.target.closest('.x'))return;closeSheet();return}
-  if(a==='home'){S.mode='home';save();render();return}
+  if(a==='close'){if(ev.target.closest('.sheet')&&!ev.target.closest('.x'))return;if(document.querySelector('#layer .exp-ov')){document.getElementById('layer').innerHTML='';document.body.classList.remove('feuille');return}closeSheet();return}
+  if(a==='home'){S.mode='home';D=null;save();render();return}
   if(a==='go'){S.mode=t.getAttribute('data-mode');save();render();return}
-  if(a==='open'){S.activeSession=t.getAttribute('data-s');S.mode='session';S.tab='series';sess();save();render();return}
+  if(a==='open'){S.activeSession=t.getAttribute('data-s');S.mode='session';S.tab='series';D=null;sess();save();render();return}
   if(a==='newlot'){var d=(document.getElementById('newlot')||{}).value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return toast('Choisissez une date.');var p=P();var key='rattrapage:'+d;if(p.sessions[key])return toast('Ce lot existe déjà.');p.sessions[key]={series:[]};S.activeSession=key;S.mode='session';S.tab='series';save();render();toast('Lot '+d+' créé.');return}
   if(a==='tab'){S.tab=t.getAttribute('data-tab');save();render();return}
   if(a==='add'){D=blank();openSheet();return}
-  if(a==='addfor'){D=blank();var s=stu(id);if(!s)return;D.type='eleve';D.cls=s.classId;D.studentId=s.id;openSheet();return}
+  if(a==='addfor'){D=blank();var s=stu(id);if(!s)return;D.type='eleve';D.cls=s.classId;D.studentId=s.id;D.choose=false;openSheet();return}
+  if(a==='pickc'){D=blank();D.type='classe';D.cls=realClassId(id);openSheet();return}
+  if(a==='choose'){D.choose=true;refaireForm();return}
+  if(a==='savenext'){if(validRt())saveRt(true);return}
   if(a==='edit'){var e=sess().series.filter(function(x){return x.id===id})[0];if(!e)return;D=blank();D.id=e.id;D.num=String(e.num);D.type=e.type;
-    if(e.type==='eleve'){D.studentId=e.studentId;var ss=stu(e.studentId);D.cls=ss?ss.classId:'all'}else if(e.type==='fratrie'){D.label=e.label||'';D.labelAuto=!D.label;D.members=(e.members||[]).slice();D.cls='all'}else D.cls=e.classId;
+    if(e.type==='eleve'){D.studentId=e.studentId;D.choose=false;var ss=stu(e.studentId);D.cls=ss?ss.classId:'all'}else if(e.type==='fratrie'){D.label=e.label||'';D.labelAuto=!D.label;D.members=(e.members||[]).slice();D.cls='all'}else D.cls=e.classId;
     openSheet();return}
   if(a==='pt'){D.type=t.getAttribute('data-t');if(D.type==='classe'&&(D.cls==='all'||D.cls==null)){var pp=P();D.cls=pp.lastCls||(pp.classes[0]&&pp.classes[0].id)}if(D.type==='fratrie')D.cls='all';D.q='';D.newOn=false;D.newClassOn=false;rebody();document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',b===t)});return}
   if(a==='ps'){D.studentId=String(D.studentId)===String(id)?null:realStudentId(id);D.newOn=false;document.getElementById('pick').innerHTML=pickHtml(false);upd();return}
@@ -562,7 +662,7 @@ document.addEventListener('click',function(ev){
   if(a==='mark'){setMark(id,t.getAttribute('data-m'));return}
   if(a==='unmark'){setMark(id,null);return}
   if(a==='newtog'){D.newOn=!D.newOn;if(D.newOn)D.studentId=null;rebody();return}
-  if(a==='save'){if(validRt())saveRt();return}
+  if(a==='save'){if(validRt())saveRt(false);return}
   if(a==='del'){var sx=sess();sx.series=sx.series.filter(function(x){return x.id!==D.id});touch(sx);save();closeSheet();render();toast('Série supprimée');return}
   if(a==='backup'){doBackup();return}
   if(a==='export'){openExport();return}
@@ -574,6 +674,12 @@ document.addEventListener('click',function(ev){
   if(a==='delproj'){var p2=P();if(!p2)return;if(!S.__confirmDel||S.__confirmDel!==p2.id){S.__confirmDel=p2.id;toast('Touchez encore une fois pour effacer « '+p2.school+' ».');return}delete S.projects[p2.id];S.activeProjectId=Object.keys(S.projects)[0]||null;S.activeSession=null;delete S.__confirmDel;save();render();toast('Projet effacé.');return}
 });
 window.addEventListener('hashchange',function(){readHash();render()});
+// rotation / changement de taille : passage téléphone ↔ tablette (deux colonnes)
+// fenêtre agrandie/réduite (tablette tournée, écran partagé) : on change d'écran en gardant la saisie commencée
+window.addEventListener('resize',function(){clearTimeout(tRes);tRes=setTimeout(function(){var g=grand();if(g===dernierGrand)return;
+  if(g){D=D||blank();render();return}
+  var garder=D&&(D.id||D.num||D.studentId);if(!garder)D=null;document.getElementById('layer').innerHTML='';render();if(garder)openSheet()},150)});
+if(window.visualViewport){window.visualViewport.addEventListener('resize',clavier);window.visualViewport.addEventListener('scroll',clavier)}
 
 /* =========================== démarrage =========================== */
 readHash();
